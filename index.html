@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thitiwat Srirod — ช่องทางการโอนเงิน</title>
+  
+  <!-- โหลดฟอนต์ภาษาไทย "Prompt" และ "Kanit" ที่ทันสมัย อ่านง่าย สระไม่ลอยซ้อน -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- โหลดไอคอน Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            cute: ['Kanit', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            darkBg: '#121316',
+            darkCard: '#1C1E22',
+            darkSurface: '#262930',
+            darkBorder: '#3A3E47',
+            grayLight: '#E5E7EB',
+            grayMuted: '#9CA3AF',
+            silverAccent: '#D1D5DB',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* พื้นหลังลายทางทแยงสลับสีเทาเข้ม สไตล์ Carrd Dark Mode */
+    body {
+      background-color: #121316;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #16181C,
+        #16181C 14px,
+        #1D2025 14px,
+        #1D2025 28px
+      );
+      color: #D1D5DB;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* กรอบเส้นประคุมโทนเทามืด */
+    .carrd-box {
+      background: #1C1E22;
+      border: 2px solid #3A3E47;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+    .carrd-inner-dash {
+      border: 1.5px dashed #4B5563;
+    }
+    /* ลายหลังคากันสาดคาเฟ่ (Awning) สลับเทาเข้ม-เทากลาง */
+    .cafe-awning {
+      height: 18px;
+      background-color: #1E2025;
+      background-image: radial-gradient(circle at 12px 0, #32363F 12px, transparent 13px);
+      background-size: 24px 18px;
+      background-repeat: repeat-x;
+    }
+    /* ลายลูกไม้ขอบบน */
+    .lace-top {
+      height: 12px;
+      background-image: radial-gradient(circle at 8px 12px, #181A1E 7px, transparent 8px);
+      background-size: 16px 12px;
+      background-repeat: repeat-x;
+    }
+    /* ปุ่มทรงแคปซูลเส้นประ */
+    .pill-btn {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+    /* ซ่อน Scrollbar ของเมนูแนวนอน */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:py-8 sm:px-6 flex flex-col items-center">
+  <!-- กล่องแจ้งเตือน (Toast Notification) แทนการใช้ alert() -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+    <div class="bg-[#272A30] text-gray-100 px-5 py-3 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium border border-gray-500">
+      <i data-lucide="sparkles" class="w-4 h-4 text-gray-300"></i>
+      <span id="toast-msg">คัดลอกเรียบร้อยแล้วครับ!</span>
+    </div>
+  </div>
+
+  <!-- คอนเทนเนอร์หลักสไตล์ Carrd -->
+  <main class="w-full max-w-2xl carrd-box rounded-[32px] overflow-hidden p-2 sm:p-3">
+    <!-- กรอบเส้นประชั้นใน -->
+    <div class="carrd-inner-dash rounded-[26px] overflow-hidden bg-[#181A1E]">
+      <!-- แถบตกแต่งด้านบนสุด (Ribbon Header) -->
+      <div class="bg-[#282B33] pt-2 px-4 flex items-center justify-between text-xs text-gray-300 font-medium">
+        <span class="flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+          <span id="header-brand-text">Thitiwat Srirod • official payment</span>
+        </span>
+        <button 
+          onclick="toggleAdminModal()"
+          class="pill-btn bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-dashed border-gray-500 px-2.5 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-2xs shrink-0"
+          title="จัดการร้าน (Demo)"
+        >
+          <i data-lucide="sparkles" class="w-3 h-3 text-gray-300"></i>
+          <span>จัดการร้าน</span>
+        </button>
+      </div>
+      <div class="bg-[#282B33] lace-top"></div>
+
+      <!-- ส่วนแบนเนอร์ร้าน ขนาดอัตราส่วน 1920x800px (aspect-[1920/800]) -->
+      <div class="relative w-full bg-[#22252B]">
+        <div class="w-full aspect-[1920/800] overflow-hidden relative group">
+          <img 
+            id="store-banner"
+            src="5eaa95f4f3d935dc2c0b1664c96f0c77.jpg" 
+            alt="แบนเนอร์ร้าน Thitiwat Srirod" 
+            class="w-full h-full object-cover"
+            onerror="this.src='https://placehold.co/1920x800/262930/D1D5DB?text=Thitiwat+Srirod+Banner'"
+          />
+          <!-- ป้ายบอกขนาดรูป Demo -->
+          <span class="absolute top-2.5 right-2.5 bg-[#1C1E22]/90 backdrop-blur-sm text-gray-300 text-[10px] px-2.5 py-1 rounded-full border border-gray-600 shadow-sm">
+            Banner 1920×800px (Demo)
+          </span>
+        </div>
+
+        <!-- โลโก้ร้านวงกลมจัดวางกึ่งกลางซ้อนขอบล่างแบนเนอร์ -->
+        <div class="px-4 sm:px-8 pb-5 relative flex flex-col items-center text-center -mt-12">
+          <div class="relative shrink-0 w-24 h-24 aspect-square">
+            <div class="w-24 h-24 aspect-square rounded-full p-1 bg-[#1C1E22] border-2 border-dashed border-gray-500 shadow-md overflow-hidden">
+              <img 
+                id="store-logo"
+                src="fb34b236edf320bafe87c263befb4853.jpg" 
+                alt="โลโก้ร้าน Thitiwat Srirod" 
+                class="w-full h-full max-w-full max-h-full aspect-square object-cover rounded-full block"
+                onerror="this.src='https://placehold.co/400x400/2A2D35/E5E7EB?text=TS'"
+              />
+            </div>
+            <!-- ไอคอนอีโมจิประจำร้าน 🤍 -->
+            <span class="absolute bottom-0 right-0 bg-[#262930] border border-gray-500 text-gray-100 w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-sm">
+              🤍
+            </span>
+          </div>
+
+          <div class="w-full max-w-md mt-2.5 flex flex-col items-center">
+            <h1 id="display-store-name" class="font-cute text-lg sm:text-xl font-bold text-gray-100 tracking-wide">
+              Thitiwat Srirod 🤍☁️
+            </h1>
+            <p id="display-store-bio" class="text-xs sm:text-sm text-gray-400 mt-1 leading-relaxed">
+              ขอบคุณที่อุดหนุนนะครับ โอนแล้วอย่าลืมส่งสลิปน้า 🤍☁️
+            </p>
+            <!-- เส้นแบ่งระหว่างรายละเอียดร้านและช่องทางการติดต่อ -->
+            <div class="w-4/5 sm:w-3/4 border-t border-dashed border-gray-600 my-3"></div>
+            <!-- แถบช่องทางการติดต่อจัดกึ่งกลางด้านล่างรายละเอียดร้าน -->
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-gray-300">ช่องทางการติดต่อ :</span>
+              <div id="contact-icons-container" class="flex items-center justify-center gap-1.5 flex-wrap">
+                <!-- สร้างไอคอนด้วย JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ลายหลังคากันสาดคาเฟ่ -->
+      <div class="cafe-awning border-t border-gray-700"></div>
+
+      <!-- พื้นที่แสดงรายการช่องทางการโอนเงิน -->
+      <section class="p-4 sm:p-7 space-y-5">
+        
+        <!-- กล่องแจ้งเตือนข้อมูล Demo ชัดเจน -->
+        <div class="bg-[#23262E] border border-dashed border-gray-600 rounded-2xl p-3.5 flex items-start gap-3 text-xs sm:text-sm text-gray-200">
+          <span class="text-base leading-none mt-0.5">☁️</span>
+          <div>
+            <p class="font-semibold text-gray-100">ข้อมูลด้านล่างเป็นข้อมูลตัวอย่าง (Demo Data)</p>
+            <p class="text-gray-400 text-xs mt-0.5">
+              ยังไม่ได้เชื่อมต่อฐานข้อมูลจริง คุณสามารถกดปุ่ม <b class="text-gray-200">"จัดการร้าน"</b> ด้านบนเพื่อทดลองแก้ไขชื่อบัญชี เลขบัญชี หรือข้อความกำกับสลิปบนหน้าจอนี้ได้เลยครับ
+            </p>
+          </div>
+        </div>
+
+        <!-- รายการการ์ดช่องทางโอนเงิน (สร้างด้วย JS) -->
+        <div id="channels-container" class="space-y-4"></div>
+
+        <!-- เส้นคั่นลายโบว์ตรงกลาง -->
+        <div class="flex items-center justify-center gap-3 py-2 text-gray-500">
+          <span class="h-[2px] flex-1 border-b-2 border-dashed border-gray-700"></span>
+          <span class="text-sm text-gray-400">୨୧</span>
+          <span class="h-[2px] flex-1 border-b-2 border-dashed border-gray-700"></span>
+        </div>
+
+        <!-- กล่องหมายเหตุ / กติกาการโอนเงิน (Notes Box) -->
+        <div class="bg-[#20232A] border-2 border-gray-600 rounded-2xl p-4 sm:p-5 relative">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-full bg-[#2E323C] text-gray-200 border border-gray-500 flex items-center justify-center text-xs font-bold">✦</span>
+            <h2 class="font-cute font-bold text-gray-100 text-sm sm:text-base">Notes • ข้อแนะนำก่อนโอนเงิน</h2>
+          </div>
+          <ul id="display-notes" class="text-xs sm:text-sm text-gray-300 space-y-1.5 pl-2">
+            <li>• ตรวจเช็คชื่อบัญชีก่อนโอนเงินทุกครั้ง</li>
+            <li>• โอนผิดไม่รับผิดชอบทุกกรณี</li>
+            <li>• ลืมกำกับสลิปให้โอนเพิ่ม 1บ. พร้อมกำกับสลิป</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- แถบ Footer ด้านล่าง -->
+      <footer class="bg-[#22252C] border-t border-dashed border-gray-700 px-4 py-3 text-center sm:flex sm:items-center sm:justify-between text-[11px] text-gray-400">
+        <div class="flex items-center justify-center gap-1.5">
+          <span class="text-gray-300">🤍</span>
+          <span>Thank you for supporting <b id="footer-store-name" class="text-gray-200">Thitiwat Srirod 🤍☁️</b></span>
+        </div>
+        <div class="mt-1 sm:mt-0 text-gray-500">
+          <span>Template Preview • Demo Mode</span>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Modal สำหรับเจ้าของร้าน (Admin Demo Mode) -->
+  <div id="admin-modal" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-[#1C1E22] w-full max-w-lg rounded-[28px] border-2 border-gray-600 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col text-gray-200">
+      <!-- หัวข้อ Modal -->
+      <div class="bg-[#262930] px-5 py-4 flex items-center justify-between border-b border-dashed border-gray-600">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🛠️</span>
+          <div>
+            <h3 class="font-cute font-bold text-gray-100 text-base">โหมดแก้ไขร้านค้า (Admin Demo)</h3>
+            <p class="text-[11px] text-gray-400">ทดลองแก้ไขข้อมูลและอัปโหลดรูปจากมือถือ (รีเฟรชแล้วจะกลับเป็นค่าเริ่มต้น)</p>
+          </div>
+        </div>
+        <button onclick="toggleAdminModal()" class="w-8 h-8 rounded-full bg-[#323640] text-gray-200 flex items-center justify-center hover:bg-gray-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- เนื้อหาฟอร์มแก้ไข -->
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="bg-[#262930] border border-gray-600 text-gray-300 rounded-xl p-3 text-xs">
+          ⚠️ <b class="text-white">หมายเหตุความปลอดภัย:</b> หน้าต่างนี้เป็นเพียงตัวอย่าง (Demo) รูปภาพที่อัปโหลดจากในเครื่องจะแสดงผลชั่วคราวบนหน้าจอนี้เท่านั้นครับ
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">ชื่อร้าน</label>
+          <input id="input-store-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">ข้อความต้อนรับใต้ชื่อร้าน</label>
+          <input id="input-store-bio" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+
+        <!-- แก้ไขข้อความกำกับสลิป (บันทึกช่วยจำ) -->
+        <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-500 space-y-1.5">
+          <label class="block text-xs font-semibold text-gray-100">ข้อความกำกับสลิป (บันทึกช่วยจำให้ลูกค้าคัดลอก)</label>
+          <input id="input-slip-memo" type="text" placeholder="เช่น ซื้อขายกับThitiwat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+          <p class="text-[11px] text-gray-400">ข้อความนี้จะแสดงใต้รูปคิวอาร์โค้ดพร้อมปุ่มคัดลอก และอัปเดตในหมายเหตุด้านล่างอัตโนมัติ</p>
+        </div>
+
+        <!-- อัปโหลดรูปแบนเนอร์จากมือถือ หรือวางลิงก์ -->
+        <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-600 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-gray-200">รูปแบนเนอร์ (แนะนำ 1920×800px)</label>
+            <label class="cursor-pointer bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-gray-500 px-3 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-2xs transition">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5 text-gray-300"></i>
+              <span>เลือกรูปจากมือถือ</span>
+              <input id="file-banner-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'banner')" />
+            </label>
+          </div>
+          <input id="input-banner-url" type="text" placeholder="หรือวางลิงก์รูปภาพ https://..." class="w-full px-3 py-2 text-xs rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+
+        <!-- อัปโหลดรูปโลโก้จากมือถือ หรือวางลิงก์ -->
+        <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-600 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-gray-200">รูปโลโก้ร้าน (สี่เหลี่ยม 1:1)</label>
+            <label class="cursor-pointer bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-gray-500 px-3 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-2xs transition">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5 text-gray-300"></i>
+              <span>เลือกรูปจากมือถือ</span>
+              <input id="file-logo-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'logo')" />
+            </label>
+          </div>
+          <input id="input-logo-url" type="text" placeholder="หรือวางลิงก์รูปภาพ https://..." class="w-full px-3 py-2 text-xs rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+
+        <!-- อัปโหลดรูป QR Code จากมือถือ หรือวางลิงก์ -->
+        <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-600 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-gray-200">รูปคิวอาร์โค้ด (QR Code)</label>
+            <label class="cursor-pointer bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-gray-500 px-3 py-1.5 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-2xs transition">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5 text-gray-300"></i>
+              <span>เลือกรูป QR จากมือถือ</span>
+              <input id="file-qr-input" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 'qr')" />
+            </label>
+          </div>
+          <input id="input-qr-url" type="text" placeholder="หรือวางลิงก์รูป QR Code https://... (เว้นว่างเพื่อใช้ QR ตัวอย่าง)" class="w-full px-3 py-2 text-xs rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+
+        <hr class="border-dashed border-gray-600" />
+        <p class="font-cute font-bold text-gray-200 text-xs">แก้ไขข้อมูลช่องทางการโอน (Demo)</p>
+        <div id="admin-channels-form" class="space-y-3"></div>
+
+        <!-- ตั้งค่าลิงก์ช่องทางการติดต่อ (ย้ายมาไว้ด้านล่างแก้ไขข้อมูลช่องทางการโอน) -->
+        <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-600 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold text-gray-200">ช่องทางการติดต่อ (แก้ไข / เพิ่ม / ลบได้)</label>
+            <button type="button" onclick="addContactField()" class="bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-gray-500 px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 shadow-2xs transition">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span>เพิ่มช่องทาง</span>
+            </button>
+          </div>
+          <div id="admin-contacts-form" class="space-y-2"></div>
+        </div>
+
+        <!-- ปุ่มเปลี่ยนรหัสผ่านแอดมิน (ปรับสีให้เข้ากับโทนสีเทามืดของเว็บไซต์) -->
+        <div class="pt-2">
+          <button type="button" onclick="togglePasswordModal()" class="w-full px-4 py-3 rounded-2xl bg-[#2D313B] hover:bg-[#3A3F4D] border-2 border-gray-500 text-gray-100 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition">
+            <i data-lucide="key-round" class="w-4 h-4 text-gray-300"></i>
+            <span>เปลี่ยนรหัสผ่านแอดมิน</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ปุ่มบันทึก (จัดกึ่งกลางและลบปุ่มรีเซ็ตค่าเริ่มต้นออก) -->
+      <div class="p-4 bg-[#262930] border-t border-gray-600 flex items-center justify-center">
+        <button onclick="saveDemoChanges()" class="px-8 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gray-200 hover:bg-white text-gray-900 shadow-md transition">
+          บันทึกการแสดงผล (Demo)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ป๊อปอัพ (Popup Modal) สำหรับเปลี่ยนรหัสผ่านแอดมิน -->
+  <div id="password-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-[#1C1E22] w-full max-w-sm rounded-[24px] border-2 border-gray-600 shadow-2xl overflow-hidden text-gray-200">
+      <div class="bg-[#262930] px-5 py-3.5 flex items-center justify-between border-b border-dashed border-gray-600">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-gray-300"></i>
+          <h4 class="font-cute font-bold text-gray-100 text-sm">เปลี่ยนรหัสผ่านแอดมิน (Demo)</h4>
+        </div>
+        <button type="button" onclick="togglePasswordModal()" class="w-7 h-7 rounded-full bg-[#323640] text-gray-200 flex items-center justify-center hover:bg-gray-600">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block text-gray-300 mb-1">รหัสผ่านเดิม</label>
+          <input id="old-admin-pass" type="password" placeholder="กรอกรหัสผ่านเดิม (ค่าเริ่มต้น: 1234)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+        <div>
+          <label class="block text-gray-300 mb-1">รหัสผ่านใหม่</label>
+          <input id="new-admin-pass" type="password" placeholder="กรอกรหัสผ่านใหม่" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+        <div>
+          <label class="block text-gray-300 mb-1">ยืนยันรหัสผ่านใหม่</label>
+          <input id="confirm-admin-pass" type="password" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-600 focus:outline-none focus:border-gray-400 bg-[#141619] text-gray-100" />
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-[#262930] border-t border-gray-600 flex items-center justify-end gap-2">
+        <button type="button" onclick="togglePasswordModal()" class="px-4 py-2 rounded-full text-xs font-medium text-gray-400 hover:bg-gray-700 transition">
+          ยกเลิก
+        </button>
+        <button type="button" onclick="saveNewAdminPassword()" class="px-5 py-2 rounded-full text-xs font-semibold bg-gray-200 hover:bg-white text-gray-900 shadow-sm transition">
+          บันทึกรหัสผ่าน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas ซ่อนสำหรับสร้างรูป QR Code ตัวอย่างให้ลูกค้ากดบันทึกได้จริง -->
+  <canvas id="qr-canvas" width="600" height="720" class="hidden"></canvas>
+
+  <script>
+    // ข้อมูลเริ่มต้น (Demo Data) — โทนสีเทามืด ร้าน Thitiwat Srirod 🤍☁️
+    const defaultData = {
+      storeName: "Thitiwat Srirod 🤍☁️",
+      storeBio: "ขอบคุณที่อุดหนุนนะครับ โอนแล้วอย่าลืมส่งสลิปน้า 🤍☁️",
+      slipMemo: "ซื้อขายกับThitiwat",
+      bannerUrl: "5eaa95f4f3d935dc2c0b1664c96f0c77.jpg",
+      logoUrl: "fb34b236edf320bafe87c263befb4853.jpg",
+      contacts: [
+        { id: "c-1", platform: "facebook", label: "Facebook", url: "" },
+        { id: "c-2", platform: "line", label: "LINE", url: "" },
+        { id: "c-3", platform: "discord", label: "Discord", url: "" }
+      ],
+      channels: [
+        {
+          id: "ch-3",
+          type: "qr",
+          badge: "พร้อมเพย์ QR • Demo",
+          provider: "PromptPay QR Code",
+          accountName: "นาย ธิติวัฒน์ ศรีรอด",
+          accountNumber: "สแกนหรือบันทึกรูปคิวอาร์โค้ด",
+          rawNumber: "0800000000",
+          accentColor: "#374151",
+          iconTextColor: "#F3F4F6",
+          bgSoft: "#2A2E37",
+          borderSoft: "#4B5563",
+          iconText: "QR",
+          qrImageUrl: ""
+        },
+        {
+          id: "ch-1",
+          type: "bank",
+          badge: "ธนาคาร • Demo",
+          provider: "ธนาคารกสิกรไทย (KBank)",
+          accountName: "นาย ธิติวัฒน์ ศรีรอด (Demo)",
+          accountNumber: "012-3-45678-9",
+          rawNumber: "0123456789",
+          accentColor: "#374151",
+          iconTextColor: "#F3F4F6",
+          bgSoft: "#2A2E37",
+          borderSoft: "#4B5563",
+          iconText: "K"
+        },
+        {
+          id: "ch-2",
+          type: "wallet",
+          badge: "วอเล็ท • Demo",
+          provider: "TrueMoney Wallet",
+          accountName: "Thitiwat Srirod (Demo)",
+          accountNumber: "080-000-0000",
+          rawNumber: "0800000000",
+          accentColor: "#4B5563",
+          iconTextColor: "#F9FAFB",
+          bgSoft: "#2D313B",
+          borderSoft: "#6B7280",
+          iconText: "W"
+        }
+      ]
+    };
+
+    // โคลนข้อมูลสำหรับใช้งานในหน้าเว็บ
+    let appData = JSON.parse(JSON.stringify(defaultData));
+    let adminPassword = "1234";
+    let pendingBannerDataUrl = "";
+    let pendingLogoDataUrl = "";
+    let pendingQrDataUrl = "";
+    let tempContacts = [];
+
+    // คลังไอคอน SVG สำหรับช่องทางการติดต่อ
+    const socialIconsSvg = {
+      facebook: `<svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>`,
+      line: `<svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 6.58 2 11c0 3.93 3.49 7.22 8.21 7.87.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.98.86.53 1.06-.44 5.71-3.36 7.79-5.76C21.14 14.18 22 12.67 22 11c0-4.42-4.48-8-10-8zm-3.3 10.2H6.5c-.28 0-.5-.22-.5-.5V9.3c0-.28.22-.5.5-.5s.5.22.5.5v2.9h1.7c.28 0 .5.22.5.5s-.22.5-.5.5zm1.8-.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5V9.3c0-.28.22-.5.5-.5s.5.22.5.5v3.4zm4.1 0c0 .22-.14.41-.35.48-.05.01-.1.02-.15.02-.16 0-.31-.08-.4-.21l-1.7-2.32v2.03c0 .28-.22.5-.5.5s-.5-.22-.5-.5V9.3c0-.22.14-.41.35-.48.21-.06.43.01.55.19l1.7 2.32V9.3c0-.28.22-.5.5-.5s.5.22.5.5v3.4zm3.4-2.2c.28 0 .5.22.5.5s-.22.5-.5.5h-1.7v.7h1.7c.28 0 .5.22.5.5s-.22.5-.5.5h-2.2c-.28 0-.5-.22-.5-.5V9.3c0-.28.22-.5.5-.5h2.2c.28 0 .5.22.5.5s-.22.5-.5.5h-1.7v.7h1.7z"/></svg>`,
+      discord: `<svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewBox="0 0 24 24"><path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"/></svg>`,
+      instagram: `<svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>`,
+      twitter: `<svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
+      tiktok: `<svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
+      link: `<svg class="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-none stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>`
+    };
+
+    // จัดการการกดปุ่มช่องทางการติดต่อ
+    function handleContactClick(event, idx) {
+      const contact = appData.contacts[idx];
+      if (!contact || !contact.url) {
+        event.preventDefault();
+        const name = contact ? contact.label : "ช่องทางติดต่อ";
+        showToast(`ปุ่ม ${name} (ตัวอย่าง Demo — ใส่ลิงก์จริงได้ในเมนูจัดการร้านครับ)`);
+      }
+    }
+
+    // ฟังก์ชันอ่านไฟล์รูปภาพที่อัปโหลดจากโทรศัพท์/iPad
+    function handleImageUpload(event, target) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        if (target === 'banner') {
+          pendingBannerDataUrl = e.target.result;
+          document.getElementById("input-banner-url").value = `📎 เลือกรูปแล้ว: ${file.name}`;
+        } else if (target === 'logo') {
+          pendingLogoDataUrl = e.target.result;
+          document.getElementById("input-logo-url").value = `📎 เลือกรูปแล้ว: ${file.name}`;
+        } else if (target === 'qr') {
+          pendingQrDataUrl = e.target.result;
+          document.getElementById("input-qr-url").value = `📎 เลือกรูป QR แล้ว: ${file.name}`;
+        }
+        showToast("เลือกรูปภาพสำเร็จ กดปุ่ม 'บันทึกการแสดงผล' ด้านล่างได้เลยครับ 🤍");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // แสดงแถบแจ้งเตือน (Toast)
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-msg");
+      toastMsg.textContent = message;
+      toast.classList.remove("opacity-0", "translate-y-4");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-4");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
+    }
+
+    // คัดลอกข้อความลงคลิปบอร์ด
+    function copyText(text, label) {
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      showToast(`คัดลอก${label}เรียบร้อยแล้วครับ 🤍`);
+    }
+
+    // สร้างและดาวน์โหลดรูป QR Code (รองรับทั้งรูปที่แอดมินอัปโหลดเอง และรูปตัวอย่าง Demo)
+    function downloadDemoQR(accountName, rawNumber) {
+      const qrChannel = appData.channels.find(c => c.type === "qr");
+      if (qrChannel && qrChannel.qrImageUrl) {
+        const link = document.createElement("a");
+        link.download = "thitiwat-srirod-qr.png";
+        link.href = qrChannel.qrImageUrl;
+        link.target = "_blank";
+        link.click();
+        showToast("บันทึกรูปคิวอาร์โค้ดเรียบร้อยครับ ☁️");
+        return;
+      }
+      const canvas = document.getElementById("qr-canvas");
+      const ctx = canvas.getContext("2d");
+      // พื้นหลังการ์ดสีเทาเข้ม
+      ctx.fillStyle = "#1C1E22";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // กรอบเส้นประด้านใน
+      ctx.strokeStyle = "#6B7280";
+      ctx.lineWidth = 6;
+      ctx.setLineDash([14, 10]);
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+      ctx.setLineDash([]);
+      // หัวข้อร้าน
+      ctx.fillStyle = "#F3F4F6";
+      ctx.font = "bold 36px Prompt, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Thitiwat Srirod", canvas.width / 2, 95);
+      ctx.fillStyle = "#9CA3AF";
+      ctx.font = "22px Prompt, sans-serif";
+      ctx.fillText("PromptPay QR Code (ตัวอย่าง Demo)", canvas.width / 2, 135);
+      // กล่อง QR Code ตรงกลาง
+      const qrSize = 320;
+      const qrX = (canvas.width - qrSize) / 2;
+      const qrY = 175;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(qrX - 16, qrY - 16, qrSize + 32, qrSize + 32);
+      // วาดลวดลาย QR จำลอง (Demo Pattern)
+      ctx.fillStyle = "#181A1E";
+      const cell = 16;
+      const grid = qrSize / cell;
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const isTopLeft = r < 5 && c < 5;
+          const isTopRight = r < 5 && c >= grid - 5;
+          const isBottomLeft = r >= grid - 5 && c < 5;
+          if (isTopLeft || isTopRight || isBottomLeft) {
+            if (r === 0 || r === 4 || c === 0 || c === 4 || 
+                r === grid - 1 || r === grid - 5 || c === grid - 1 || c === grid - 5 ||
+                (r >= 1 && r <= 3 && c >= 1 && c <= 3) ||
+                (r >= 1 && r <= 3 && c >= grid - 4 && c <= grid - 2) ||
+                (r >= grid - 4 && r <= grid - 2 && c >= 1 && c <= 3)) {
+              ctx.fillRect(qrX + c * cell, qrY + r * cell, cell - 2, cell - 2);
+            }
+          } else if ((r * 7 + c * 13) % 3 === 0) {
+            ctx.fillRect(qrX + c * cell, qrY + r * cell, cell - 2, cell - 2);
+          }
+        }
+      }
+      // ป้ายคาดกลาง QR ว่า DEMO
+      ctx.fillStyle = "#262930";
+      ctx.fillRect(canvas.width / 2 - 75, qrY + qrSize / 2 - 22, 150, 44);
+      ctx.fillStyle = "#F3F4F6";
+      ctx.font = "bold 22px Prompt, sans-serif";
+      ctx.fillText("DEMO QR", canvas.width / 2, qrY + qrSize / 2 + 8);
+      // ชื่อบัญชีด้านล่าง
+      ctx.fillStyle = "#E5E7EB";
+      ctx.font = "bold 26px Prompt, sans-serif";
+      ctx.fillText(accountName, canvas.width / 2, 565);
+      ctx.fillStyle = "#9CA3AF";
+      ctx.font = "20px Prompt, sans-serif";
+      ctx.fillText(`กำกับสลิป: ${appData.slipMemo}`, canvas.width / 2, 605);
+      // สั่งดาวน์โหลดไฟล์รูปภาพ
+      const link = document.createElement("a");
+      link.download = "thitiwat-srirod-qr-demo.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("บันทึกรูปคิวอาร์โค้ด (Demo) เรียบร้อยครับ ☁️");
+    }
+
+    // ฟังก์ชันป้องกันอักขระพิเศษใน HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // วาดการ์ดช่องทางโอนเงินทั้งหมด
+    function renderChannels() {
+      const container = document.getElementById("channels-container");
+      container.innerHTML = "";
+      appData.channels.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "rounded-[24px] p-4 sm:p-5 border-2 transition-all hover:shadow-lg bg-[#20232A]";
+        card.style.borderColor = item.borderSoft;
+
+        if (item.type === "qr") {
+          const qrVisualHtml = item.qrImageUrl
+            ? `<img src="${item.qrImageUrl}" alt="QR Code รับเงิน" class="w-full h-full object-contain rounded-2xl" />`
+            : `<svg viewBox="0 0 100 100" class="w-full h-full text-gray-800">
+                  <rect x="5" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="12" y="12" width="11" height="11" fill="currentColor"/>
+                  <rect x="70" y="5" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="77" y="12" width="11" height="11" fill="currentColor"/>
+                  <rect x="5" y="70" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                  <rect x="12" y="77" width="11" height="11" fill="currentColor"/>
+                  <rect x="40" y="10" width="8" height="8" fill="currentColor"/>
+                  <rect x="52" y="18" width="8" height="14" fill="currentColor"/>
+                  <rect x="38" y="38" width="24" height="24" rx="4" fill="#1F2937" stroke="#4B5563" stroke-width="2"/>
+                  <text x="50" y="53" font-size="8" font-weight="bold" text-anchor="middle" fill="#F3F4F6">DEMO</text>
+                  <rect x="10" y="42" width="16" height="8" fill="currentColor"/>
+                  <rect x="74" y="42" width="16" height="12" fill="currentColor"/>
+                  <rect x="42" y="72" width="12" height="18" fill="currentColor"/>
+                  <rect x="65" y="70" width="24" height="8" fill="currentColor"/>
+                  <rect x="72" y="84" width="16" height="10" fill="currentColor"/>
+                </svg>`;
+
+          // การ์ดสำหรับ QR Code พร้อมส่วนกำกับสลิปและปุ่มคัดลอกด้านล่างรูป QR
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shadow-xs border border-gray-600" style="background-color: ${item.accentColor}; color: ${item.iconTextColor}">
+                  ${item.iconText}
+                </div>
+                <div>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2B2F38] text-gray-300 border border-gray-600">
+                    ${item.badge}
+                  </span>
+                  <h3 class="font-cute font-bold text-gray-100 text-base mt-0.5">${item.provider}</h3>
+                </div>
+              </div>
+            </div>
+            <div class="bg-[#181A1F] border border-dashed border-gray-600 rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center gap-3.5">
+              <!-- รูป QR Code ขนาดใหญ่ตรงกลางเด่นๆ -->
+              <div class="w-48 h-48 sm:w-56 sm:h-56 bg-white p-3.5 rounded-3xl border-2 border-gray-500 shadow-md flex flex-col items-center justify-center shrink-0 relative overflow-hidden">
+                ${qrVisualHtml}
+              </div>
+
+              <div class="space-y-2 w-full max-w-sm flex flex-col items-center">
+                <div>
+                  <p class="text-xs text-gray-400">ชื่อบัญชีรับเงิน</p>
+                  <p class="font-cute font-bold text-gray-100 text-base sm:text-lg">${item.accountName}</p>
+                </div>
+                <p class="text-xs text-gray-400">กดปุ่มด้านล่างเพื่อบันทึกรูปคิวอาร์โค้ดลงเครื่อง แล้วนำไปสแกนในแอปธนาคารได้เลยครับ</p>
+                <div class="pt-1 w-full flex justify-center">
+                  <button 
+                    onclick="downloadDemoQR('${escapeHtml(item.accountName)}','${item.rawNumber}')"
+                    class="pill-btn w-full sm:w-auto px-6 py-3 rounded-full bg-gray-200 hover:bg-white text-gray-900 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>บันทึกรูปคิวอาร์โค้ด</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+
+          // กล่องข้อความกำกับสลิปพร้อมปุ่มคัดลอก วางไว้ด้านล่างกรอบการ์ด QR Code
+          const slipBox = document.createElement("div");
+          slipBox.className = "rounded-[24px] bg-[#20232A] border-2 border-gray-600 p-4 sm:px-5 shadow-sm";
+          slipBox.innerHTML = `
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-center sm:text-left space-y-1">
+                <span class="text-xs text-gray-400 block">ข้อความกำกับสลิป (บันทึกช่วยจำ)</span>
+                <span class="font-sans font-semibold text-lg sm:text-xl text-white select-all block leading-normal">${escapeHtml(appData.slipMemo)}</span>
+              </div>
+              <button 
+                type="button"
+                onclick="copySlipMemo()"
+                class="pill-btn w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#323642] hover:bg-[#404554] text-gray-100 border border-gray-500 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shrink-0"
+              >
+                <i data-lucide="copy" class="w-4 h-4 text-gray-300"></i>
+                <span>คัดลอกกำกับสลิป</span>
+              </button>
+            </div>
+          `;
+          container.appendChild(slipBox);
+
+          // ข้อความโน๊ตเล็กๆ ข้างล่างของกรอบกำกับสลิป
+          const slipSubNote = document.createElement("p");
+          slipSubNote.className = "text-[11px] text-gray-400 text-center sm:text-left px-3 -mt-2";
+          slipSubNote.textContent = "*หมายเหตุ หากลืมโน๊ตกำกับสลิป ให้โอนเพิ่ม 1บ. พร้อมเขียนกำกับสลิปใหม่";
+          container.appendChild(slipSubNote);
+          return;
+        } else {
+          // การ์ดสำหรับ ธนาคาร และ วอเล็ท (คุมโทนเทามืด)
+          const isWallet = item.type === "wallet";
+          const btnClass = isWallet
+            ? "bg-[#323642] hover:bg-[#404554] text-gray-100 border-gray-500"
+            : "bg-[#2C303B] hover:bg-[#3A3F4D] text-gray-100 border-gray-500";
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-base shadow-xs shrink-0 border border-gray-600" style="background-color: ${item.accentColor}; color: ${item.iconTextColor}">
+                  ${item.iconText}
+                </div>
+                <div>
+                  <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full border border-gray-600 text-gray-300" style="background-color: ${item.bgSoft}">
+                    ${item.badge}
+                  </span>
+                  <h3 class="font-cute font-bold text-gray-100 text-base sm:text-lg mt-0.5">${item.provider}</h3>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3.5 pt-3.5 border-t border-dashed border-gray-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs text-gray-400">ชื่อบัญชี: <span class="text-gray-200 font-medium">${item.accountName}</span></p>
+                <p class="font-cute text-xl sm:text-2xl font-bold text-white tracking-wider mt-0.5 select-all">
+                  ${item.accountNumber}
+                </p>
+              </div>
+              <button 
+                onclick="copyText('${item.rawNumber}','${isWallet ? 'เบอร์วอเล็ท' : 'เลขบัญชี'}')"
+                class="pill-btn w-full sm:w-auto px-5 py-3 rounded-full border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-xs shrink-0 ${btnClass}"
+              >
+                <i data-lucide="copy" class="w-4 h-4 text-gray-300"></i>
+                <span>คัดลอก</span>
+              </button>
+            </div>
+          `;
+        }
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // ฟังก์ชันคัดลอกข้อความกำกับสลิปโดยเฉพาะ
+    function copySlipMemo() {
+      copyText(appData.slipMemo, `ข้อความกำกับสลิป "${appData.slipMemo}" `);
+    }
+
+    // วาดรายการฟอร์มแก้ไขช่องทางการติดต่อใน Admin Modal
+    function renderAdminContactsForm() {
+      const container = document.getElementById("admin-contacts-form");
+      if (!container) return;
+      if (tempContacts.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-gray-400 text-center py-2">ยังไม่มีช่องทางการติดต่อ กด "+ เพิ่มช่องทาง" ด้านบนได้เลยครับ</p>`;
+        return;
+      }
+      container.innerHTML = tempContacts.map((c, idx) => `
+        <div class="p-2.5 rounded-xl bg-[#181A1E] border border-gray-600 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <select onchange="updateTempContact(${idx}, 'platform', this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#23262E] text-gray-200 font-medium">
+            <option value="facebook" ${c.platform === 'facebook' ? 'selected' : ''}>Facebook</option>
+            <option value="line" ${c.platform === 'line' ? 'selected' : ''}>LINE</option>
+            <option value="discord" ${c.platform === 'discord' ? 'selected' : ''}>Discord</option>
+            <option value="instagram" ${c.platform === 'instagram' ? 'selected' : ''}>Instagram</option>
+            <option value="twitter" ${c.platform === 'twitter' ? 'selected' : ''}>X (Twitter)</option>
+            <option value="tiktok" ${c.platform === 'tiktok' ? 'selected' : ''}>TikTok</option>
+            <option value="link" ${c.platform === 'link' ? 'selected' : ''}>ลิงก์อื่นๆ</option>
+          </select>
+          <input type="text" value="${escapeHtml(c.url)}" oninput="updateTempContact(${idx}, 'url', this.value)" placeholder="วางลิงก์ https://..." class="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100" />
+          <button type="button" onclick="removeContactField(${idx})" title="ลบช่องทางนี้" class="px-2.5 py-1.5 rounded-lg bg-[#323640] hover:bg-red-900/50 text-gray-200 text-xs font-semibold flex items-center justify-center gap-1 shrink-0">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span class="sm:hidden">ลบ</span>
+          </button>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    function updateTempContact(idx, field, value) {
+      if (!tempContacts[idx]) return;
+      tempContacts[idx][field] = value;
+      if (field === 'platform') {
+        const labels = {
+          facebook: 'Facebook',
+          line: 'LINE',
+          discord: 'Discord',
+          instagram: 'Instagram',
+          twitter: 'X (Twitter)',
+          tiktok: 'TikTok',
+          link: 'ลิงก์ติดต่อ'
+        };
+        tempContacts[idx].label = labels[value] || 'ติดต่อร้าน';
+      }
+    }
+
+    function addContactField() {
+      tempContacts.push({
+        id: 'c-' + Date.now(),
+        platform: 'instagram',
+        label: 'Instagram',
+        url: ''
+      });
+      renderAdminContactsForm();
+    }
+
+    function removeContactField(idx) {
+      tempContacts.splice(idx, 1);
+      renderAdminContactsForm();
+    }
+
+    // เปิด/ปิดป๊อปอัพเปลี่ยนรหัสผ่านแอดมิน
+    function togglePasswordModal() {
+      const modal = document.getElementById("password-modal");
+      const isHidden = modal.classList.contains("hidden");
+      if (isHidden) {
+        document.getElementById("old-admin-pass").value = "";
+        document.getElementById("new-admin-pass").value = "";
+        document.getElementById("confirm-admin-pass").value = "";
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        lucide.createIcons();
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    // บันทึกรหัสผ่านแอดมินใหม่ (Demo)
+    function saveNewAdminPassword() {
+      const oldPass = document.getElementById("old-admin-pass").value;
+      const newPass = document.getElementById("new-admin-pass").value;
+      const confirmPass = document.getElementById("confirm-admin-pass").value;
+
+      if (!oldPass || !newPass || !confirmPass) {
+        showToast("กรุณากรอกข้อมูลรหัสผ่านให้ครบทุกช่องครับ");
+        return;
+      }
+      if (oldPass !== adminPassword) {
+        showToast("รหัสผ่านเดิมไม่ถูกต้องครับ");
+        return;
+      }
+      if (newPass !== confirmPass) {
+        showToast("รหัสผ่านใหม่และการยืนยันไม่ตรงกันครับ");
+        return;
+      }
+      adminPassword = newPass;
+      togglePasswordModal();
+      showToast("เปลี่ยนรหัสผ่านแอดมินเรียบร้อยแล้วครับ 🤍");
+    }
+
+    // เปิด/ปิดหน้าต่างจัดการร้าน (Admin Demo)
+    function toggleAdminModal() {
+      const modal = document.getElementById("admin-modal");
+      const isHidden = modal.classList.contains("hidden");
+      
+      if (isHidden) {
+        pendingBannerDataUrl = "";
+        pendingLogoDataUrl = "";
+        pendingQrDataUrl = "";
+        document.getElementById("file-banner-input").value = "";
+        document.getElementById("file-logo-input").value = "";
+        document.getElementById("file-qr-input").value = "";
+        // เติมข้อมูลปัจจุบันลงในฟอร์ม
+        document.getElementById("input-store-name").value = appData.storeName;
+        document.getElementById("input-store-bio").value = appData.storeBio;
+        document.getElementById("input-slip-memo").value = appData.slipMemo;
+        tempContacts = JSON.parse(JSON.stringify(appData.contacts));
+        renderAdminContactsForm();
+        document.getElementById("input-banner-url").value = appData.bannerUrl.startsWith("data:") ? "" : appData.bannerUrl;
+        document.getElementById("input-logo-url").value = appData.logoUrl.startsWith("data:") ? "" : appData.logoUrl;
+        const qrCh = appData.channels.find(c => c.type === "qr");
+        document.getElementById("input-qr-url").value = (qrCh && qrCh.qrImageUrl && !qrCh.qrImageUrl.startsWith("data:")) ? qrCh.qrImageUrl : "";
+        
+        const channelsForm = document.getElementById("admin-channels-form");
+        channelsForm.innerHTML = appData.channels.map((ch, idx) => `
+          <div class="p-3 rounded-xl bg-[#23262E] border border-gray-600 space-y-2">
+            <p class="text-xs font-bold text-gray-200">${ch.provider}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-gray-400">ชื่อบัญชี</label>
+                <input id="ch-name-${idx}" type="text" value="${escapeHtml(ch.accountName)}" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400">เลขบัญชี / เบอร์ (แสดงผล)</label>
+                <input id="ch-num-${idx}" type="text" value="${escapeHtml(ch.accountNumber)}" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100" />
+              </div>
+            </div>
+          </div>
+        `).join("");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        lucide.createIcons();
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    // บันทึกการแก้ไขในโหมด Demo
+    function saveDemoChanges() {
+      appData.storeName = document.getElementById("input-store-name").value.trim() || defaultData.storeName;
+      appData.storeBio = document.getElementById("input-store-bio").value.trim() || defaultData.storeBio;
+      appData.slipMemo = document.getElementById("input-slip-memo").value.trim() || defaultData.slipMemo;
+      appData.contacts = JSON.parse(JSON.stringify(tempContacts));
+      
+      if (pendingBannerDataUrl) {
+        appData.bannerUrl = pendingBannerDataUrl;
+      } else {
+        const newBanner = document.getElementById("input-banner-url").value.trim();
+        if (newBanner && !newBanner.startsWith("📎")) appData.bannerUrl = newBanner;
+      }
+      if (pendingLogoDataUrl) {
+        appData.logoUrl = pendingLogoDataUrl;
+      } else {
+        const newLogo = document.getElementById("input-logo-url").value.trim();
+        if (newLogo && !newLogo.startsWith("📎")) appData.logoUrl = newLogo;
+      }
+      const qrChannel = appData.channels.find(c => c.type === "qr");
+      if (qrChannel) {
+        if (pendingQrDataUrl) {
+          qrChannel.qrImageUrl = pendingQrDataUrl;
+        } else {
+          const newQr = document.getElementById("input-qr-url").value.trim();
+          if (!newQr.startsWith("📎")) {
+            qrChannel.qrImageUrl = newQr;
+          }
+        }
+      }
+      appData.channels.forEach((ch, idx) => {
+        const nameInput = document.getElementById(`ch-name-${idx}`).value.trim();
+        const numInput = document.getElementById(`ch-num-${idx}`).value.trim();
+        if (nameInput) ch.accountName = nameInput;
+        if (numInput) {
+          ch.accountNumber = numInput;
+          const digitsOnly = numInput.replace(/[^0-9]/g, "");
+          if (digitsOnly) ch.rawNumber = digitsOnly;
+        }
+      });
+
+      updateStoreHeader();
+      renderChannels();
+      toggleAdminModal();
+      showToast("อัปเดตตัวอย่างหน้าเว็บเรียบร้อยครับ 🤍");
+    }
+
+    // อัปเดตส่วนหัวร้าน รูปภาพ และข้อความกำกับสลิปในหมายเหตุ
+    function updateStoreHeader() {
+      document.getElementById("display-store-name").textContent = appData.storeName;
+      document.getElementById("display-store-bio").textContent = appData.storeBio;
+      document.getElementById("store-banner").src = appData.bannerUrl;
+      document.getElementById("store-logo").src = appData.logoUrl;
+
+      const footerName = document.getElementById("footer-store-name");
+      if (footerName) footerName.textContent = appData.storeName;
+
+      // วาดไอคอนช่องทางการติดต่อ
+      const contactsContainer = document.getElementById("contact-icons-container");
+      if (contactsContainer) {
+        contactsContainer.innerHTML = appData.contacts.map((c, idx) => {
+          const iconSvg = socialIconsSvg[c.platform] || socialIconsSvg.link;
+          const href = c.url ? c.url : `#contact-${idx}`;
+          const target = c.url ? "_blank" : "_self";
+          return `
+            <a href="${href}" target="${target}" onclick="handleContactClick(event, ${idx})" title="${c.label}" class="pill-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#2A2E37] hover:bg-[#383D49] border border-gray-500 text-gray-200 flex items-center justify-center shadow-2xs">
+              ${iconSvg}
+            </a>
+          `;
+        }).join("");
+      }
+    }
+
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+    window.onload = function () {
+      updateStoreHeader();
+      renderChannels();
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
