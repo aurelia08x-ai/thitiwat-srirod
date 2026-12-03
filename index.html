@@ -296,6 +296,10 @@
         <hr class="border-dashed border-gray-600" />
         <p class="font-cute font-bold text-gray-200 text-xs">แก้ไขข้อมูลช่องทางการโอน</p>
         <div id="admin-channels-form" class="space-y-3"></div>
+        <button type="button" onclick="addChannelField()" class="w-full bg-[#323640] hover:bg-[#3E4350] text-gray-200 border border-gray-500 px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1 shadow-2xs transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>เพิ่มบัญชีธนาคาร / วอเล็ท</span>
+        </button>
 
         <!-- ตั้งค่าลิงก์ช่องทางการติดต่อ (ย้ายมาไว้ด้านล่างแก้ไขข้อมูลช่องทางการโอน) -->
         <div class="p-3.5 rounded-2xl bg-[#23262E] border border-dashed border-gray-600 space-y-2.5">
@@ -449,6 +453,7 @@
     let pendingLogoFile = null;
     let pendingQrFile = null;
     let tempContacts = [];
+    let tempChannels = [];
     let isBusy = false;
 
     async function loadData() {
@@ -964,24 +969,60 @@
         const qrCh = appData.channels.find(c => c.type === "qr");
         document.getElementById("input-qr-url").value = qrCh ? qrCh.qrImageUrl : "";
         
-        const channelsForm = document.getElementById("admin-channels-form");
-        channelsForm.innerHTML = appData.channels.map((ch, idx) => `
-          <div class="p-3 rounded-xl bg-[#23262E] border border-gray-600 space-y-2">
-            <p class="text-xs font-bold text-gray-200">${escapeHtml(ch.provider)}</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] text-gray-400">ชื่อบัญชี</label>
-                <input id="ch-name-${idx}" type="text" value="${escapeHtml(ch.accountName)}" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-gray-400">เลขบัญชี / เบอร์ (แสดงผล)</label>
-                <input id="ch-num-${idx}" type="text" value="${escapeHtml(ch.accountNumber)}" class="w-full px-3 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100" />
-              </div>
-            </div>
-          </div>
-        `).join("");
+        tempChannels = JSON.parse(JSON.stringify(appData.channels));
+        renderAdminChannelsForm();
         showModal("admin-modal", true);
         lucide.createIcons();
+    }
+
+    function renderAdminChannelsForm() {
+      const field = "w-full px-3 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-100";
+      const input = (idx, key, label, value, hint) => `
+        <div>
+          <label class="block text-[11px] text-gray-400">${label}</label>
+          <input type="text" value="${escapeHtml(value)}" placeholder="${hint}" oninput="tempChannels[${idx}].${key} = this.value" class="${field}" />
+        </div>`;
+      document.getElementById("admin-channels-form").innerHTML = tempChannels.map((ch, idx) => `
+        <div class="p-3 rounded-xl bg-[#23262E] border border-gray-600 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            ${ch.type === "qr"
+              ? `<p class="text-xs font-bold text-gray-200">${escapeHtml(ch.provider)}</p>`
+              : `<select onchange="changeChannelType(${idx}, this.value)" class="px-2.5 py-1.5 text-xs rounded-lg border border-gray-600 bg-[#141619] text-gray-200">
+                   <option value="bank" ${ch.type === "bank" ? "selected" : ""}>ธนาคาร</option>
+                   <option value="wallet" ${ch.type === "wallet" ? "selected" : ""}>วอเล็ท</option>
+                 </select>
+                 <button type="button" onclick="removeChannelField(${idx})" class="px-2.5 py-1.5 rounded-lg bg-[#323640] hover:bg-red-900/50 text-gray-200 text-xs font-semibold">ลบ</button>`}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${ch.type === "qr" ? "" : input(idx, "provider", "ชื่อธนาคาร / วอเล็ท", ch.provider, "เช่น ธนาคารไทยพาณิชย์ (SCB)")}
+            ${input(idx, "accountName", "ชื่อบัญชี", ch.accountName, "ชื่อเจ้าของบัญชี")}
+            ${input(idx, "accountNumber", "เลขบัญชี / เบอร์ (แสดงผล)", ch.accountNumber, "เลขบัญชีหรือเบอร์")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addChannelField() {
+      tempChannels.push({
+        id: "ch-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        type: "bank", badge: "ธนาคาร", provider: "", iconText: "",
+        accountName: "", accountNumber: "", rawNumber: "", qrImageUrl: "", isNew: true
+      });
+      renderAdminChannelsForm();
+    }
+
+    function changeChannelType(idx, type) {
+      tempChannels[idx].type = type;
+      tempChannels[idx].badge = type === "wallet" ? "วอเล็ท" : "ธนาคาร";
+      tempChannels[idx].iconText = "";
+      renderAdminChannelsForm();
+    }
+
+    function removeChannelField(idx) {
+      const name = tempChannels[idx].provider || "รายการนี้";
+      if (!confirm(`ลบ ${name} ใช่ไหม (มีผลเมื่อกดบันทึก)`)) return;
+      tempChannels.splice(idx, 1);
+      renderAdminChannelsForm();
     }
 
     async function uploadImage(file, folder, uploaded) {
@@ -1014,6 +1055,14 @@
         return;
       }
 
+      const incomplete = tempChannels.some(c => c.type !== "qr" && (
+        !c.provider.trim() ||
+        (c.isNew && (!c.accountName.trim() || !/[0-9]/.test(c.accountNumber)))));
+      if (incomplete) {
+        showToast("กรุณากรอกชื่อธนาคาร/วอเล็ท ชื่อบัญชี และเลขให้ครบครับ");
+        return;
+      }
+
       isBusy = true;
       setBusy("save-btn", true, "กำลังบันทึก...");
       const uploaded = [];
@@ -1028,14 +1077,21 @@
         if (qr && pendingQrFile) qrUrl = await uploadImage(pendingQrFile, "qr", uploaded);
         else if (qr && typedUrl("input-qr-url") !== null) qrUrl = typedUrl("input-qr-url");
 
-        const channels = appData.channels.map((ch, idx) => {
-          const number = value(`ch-num-${idx}`);
+        const channels = tempChannels.map((ch, idx) => {
+          const number = ch.accountNumber.trim();
+          const provider = ch.provider.trim();
           return {
             id: ch.id,
-            account_name: value(`ch-name-${idx}`) || ch.accountName,
-            account_number: number || ch.accountNumber,
-            raw_number: number ? number.replace(/[^0-9]/g, "") : ch.rawNumber,
-            qr_image_url: ch.type === "qr" ? qrUrl : ch.qrImageUrl
+            type: ch.type,
+            badge: ch.badge,
+            provider,
+            icon_text: ch.iconText || (ch.type === "wallet" ? "W" : "B"),
+            sort_order: idx + 1,
+            account_name: ch.accountName.trim(),
+            account_number: number,
+            raw_number: ch.type === "qr" && number === ch.accountNumber && !/[0-9]/.test(number)
+              ? ch.rawNumber : number.replace(/[^0-9]/g, ""),
+            qr_image_url: ch.type === "qr" ? qrUrl : ""
           };
         });
 
